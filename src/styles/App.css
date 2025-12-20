@@ -3458,11 +3458,11 @@ body {
   margin: 0 0 5px 0;
 }
 
-.category-description {
+/* .category-description {
   font-size: 14px;
   color: #666;
   margin: 0;
-}
+} */
 
 .category-arrow {
   color: #999;
@@ -3521,3 +3521,4 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
