@@ -6,13 +6,23 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import FoodItemCard from '../components/FoodItemCard';
 import { restaurants } from '../utils/data';
-import { FiArrowLeft, FiStar, FiClock, FiMapPin, FiShoppingCart, FiCheck, FiTag } from 'react-icons/fi';
+import {
+  FiArrowLeft,
+  FiStar,
+  FiClock,
+  FiMapPin,
+  FiShoppingCart,
+  FiCheck,
+  FiTag
+} from 'react-icons/fi';
 
 const RestaurantDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+
   const [showOrderModal, setShowOrderModal] = useState(false);
+
   const [orderDetails, setOrderDetails] = useState({
     name: '',
     phone: '',
@@ -20,10 +30,13 @@ const RestaurantDetail = () => {
     instructions: ''
   });
 
-  // Find the restaurant by ID
+  const [errors, setErrors] = useState({
+    name: '',
+    phone: ''
+  });
+
   const restaurant = restaurants.find(r => r.id === parseInt(id));
 
-  // If restaurant not found, show error and redirect
   if (!restaurant) {
     return (
       <div className="restaurant-detail-page">
@@ -35,8 +48,8 @@ const RestaurantDetail = () => {
           <div className="error-container">
             <h2>Restaurant Not Found</h2>
             <p>The restaurant you're looking for doesn't exist.</p>
-            <button 
-              className="browse-btn" 
+            <button
+              className="browse-btn"
               onClick={() => navigate('/restaurants')}
             >
               Browse Restaurants
@@ -48,6 +61,46 @@ const RestaurantDetail = () => {
     );
   }
 
+  /* ---------------- NAME VALIDATION ---------------- */
+  const handleNameChange = (e) => {
+    const value = e.target.value;
+    const nameRegex = /^[A-Za-z\s]*$/;
+
+    if (!nameRegex.test(value) || value.length > 20) {
+      setErrors(prev => ({
+        ...prev,
+        name: 'Not valid. No special characters and length < 20'
+      }));
+      return;
+    }
+
+    setErrors(prev => ({ ...prev, name: '' }));
+    setOrderDetails({ ...orderDetails, name: value });
+  };
+
+  /* ---------------- PHONE VALIDATION ---------------- */
+  const handlePhoneChange = (e) => {
+    const value = e.target.value;
+
+    if (!/^\d*$/.test(value)) {
+      setErrors(prev => ({ ...prev, phone: 'Only digits allowed' }));
+      return;
+    }
+
+    if (value.length > 10) return;
+
+    if (value.length === 1 && value === '0') {
+      setErrors(prev => ({
+        ...prev,
+        phone: 'Phone number cannot start with 0'
+      }));
+      return;
+    }
+
+    setErrors(prev => ({ ...prev, phone: '' }));
+    setOrderDetails({ ...orderDetails, phone: value });
+  };
+
   const handleAddToCart = (foodItem) => {
     dispatch(addToCart({
       id: foodItem.id,
@@ -58,14 +111,13 @@ const RestaurantDetail = () => {
       restaurantId: restaurant.id,
       restaurantName: restaurant.name
     }));
-    
-    // Show success animation
+
     const btn = document.getElementById(`add-btn-${foodItem.id}`);
     if (btn) {
-      btn.innerHTML = '<FiCheck /> Added';
+      btn.innerHTML = 'Added';
       btn.style.background = 'var(--swiggy-green)';
       setTimeout(() => {
-        btn.innerHTML = '<FiShoppingCart /> Add to Cart';
+        btn.innerHTML = 'Add to Cart';
         btn.style.background = '';
       }, 1500);
     }
@@ -86,6 +138,17 @@ const RestaurantDetail = () => {
 
   const handlePlaceOrder = (e) => {
     e.preventDefault();
+
+    if (errors.name || errors.phone) return;
+
+    if (orderDetails.phone.length !== 10) {
+      setErrors(prev => ({
+        ...prev,
+        phone: 'Phone number must be 10 digits'
+      }));
+      return;
+    }
+
     setShowOrderModal(false);
     navigate('/order-placed');
   };
@@ -93,50 +156,40 @@ const RestaurantDetail = () => {
   return (
     <div className="restaurant-detail-page">
       <Header />
-      
+
       <div className="back-home" onClick={() => navigate('/restaurants')}>
         <FiArrowLeft /> Back to Restaurants
       </div>
 
-      {/* Restaurant Header */}
       <div className="restaurant-detail-header">
         <div className="restaurant-detail-banner">
-          <img 
-            src={restaurant.bannerImage || restaurant.image} 
-            alt={restaurant.name} 
-            className="restaurant-detail-image" 
+          <img
+            src={restaurant.bannerImage || restaurant.image}
+            alt={restaurant.name}
+            className="restaurant-detail-image"
           />
           <div className="restaurant-detail-overlay">
             <h1>{restaurant.name}</h1>
             <div className="restaurant-detail-info">
-              <span className="restaurant-detail-rating">
-                <FiStar /> {restaurant.rating}
-              </span>
-              <span className="restaurant-detail-time">
-                <FiClock /> {restaurant.deliveryTime}
-              </span>
-              <span className="restaurant-detail-price">{restaurant.price}</span>
+              <span><FiStar /> {restaurant.rating}</span>
+              <span><FiClock /> {restaurant.deliveryTime}</span>
+              <span>{restaurant.price}</span>
             </div>
-            <p className="restaurant-detail-cuisine">{restaurant.cuisine}</p>
-            <p className="restaurant-detail-location">
-              <FiMapPin /> {restaurant.location}
-            </p>
+            <p>{restaurant.cuisine}</p>
+            <p><FiMapPin /> {restaurant.location}</p>
             {restaurant.offer && (
-              <div className="restaurant-detail-offer">
-                <FiTag /> {restaurant.offer}
-              </div>
+              <div><FiTag /> {restaurant.offer}</div>
             )}
-            <p className="restaurant-detail-description">{restaurant.description}</p>
+            <p>{restaurant.description}</p>
           </div>
         </div>
       </div>
 
-      {/* Food Items Grid */}
       <div className="restaurant-food-items">
         <h2>Menu Items ({restaurant.foodItems.length})</h2>
         <div className="food-items-grid">
           {restaurant.foodItems.map(foodItem => (
-            <FoodItemCard 
+            <FoodItemCard
               key={foodItem.id}
               foodItem={foodItem}
               onAddToCart={() => handleAddToCart(foodItem)}
@@ -146,11 +199,11 @@ const RestaurantDetail = () => {
         </div>
       </div>
 
-      {/* Order Modal */}
       {showOrderModal && (
         <div className="order-modal-overlay">
           <div className="order-modal-content">
             <h2>Order Details</h2>
+
             <form onSubmit={handlePlaceOrder}>
               <div className="form-group">
                 <label>Full Name</label>
@@ -158,46 +211,50 @@ const RestaurantDetail = () => {
                   type="text"
                   required
                   value={orderDetails.name}
-                  onChange={(e) => setOrderDetails({...orderDetails, name: e.target.value})}
+                  onChange={handleNameChange}
                   placeholder="Enter your name"
                 />
+                {errors.name && <p className="error-text">{errors.name}</p>}
               </div>
-              
+
               <div className="form-group">
                 <label>Phone Number</label>
                 <input
                   type="tel"
                   required
                   value={orderDetails.phone}
-                  onChange={(e) => setOrderDetails({...orderDetails, phone: e.target.value})}
+                  onChange={handlePhoneChange}
                   placeholder="Enter your phone number"
                 />
+                {errors.phone && <p className="error-text">{errors.phone}</p>}
               </div>
-              
+
               <div className="form-group">
                 <label>Delivery Address</label>
                 <textarea
                   required
                   value={orderDetails.address}
-                  onChange={(e) => setOrderDetails({...orderDetails, address: e.target.value})}
-                  placeholder="Enter your delivery address"
+                  onChange={(e) =>
+                    setOrderDetails({ ...orderDetails, address: e.target.value })
+                  }
                   rows="3"
                 />
               </div>
-              
+
               <div className="form-group">
-                <label>Special Instructions (Optional)</label>
+                <label>Special Instructions</label>
                 <textarea
                   value={orderDetails.instructions}
-                  onChange={(e) => setOrderDetails({...orderDetails, instructions: e.target.value})}
-                  placeholder="Any special instructions for delivery"
+                  onChange={(e) =>
+                    setOrderDetails({ ...orderDetails, instructions: e.target.value })
+                  }
                   rows="2"
                 />
               </div>
-              
+
               <div className="modal-buttons">
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   className="cancel-btn"
                   onClick={() => setShowOrderModal(false)}
                 >

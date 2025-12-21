@@ -180,7 +180,7 @@ const OrderPopup = ({
         
         <form onSubmit={handleSubmit} style={styles.form}>
           <div style={styles.formGroup}>
-            <label style={styles.label}>Full Name *</label>
+            <label style={styles.label}>Full Name*</label>
             <input
               type="text"
               required
@@ -281,3 +281,6 @@ const OrderPopup = ({
 };
 
 export default OrderPopup;
+
+
+
